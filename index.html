@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Obsidian Media Studio · SpacePiP Launcher</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11131a;
+      --card: #1b1f2b;
+      --border: #2c3347;
+      --text: #eef1f8;
+      --muted: #98a2b8;
+      --accent: #7c5cff;
+      --accent2: #00d68f;
+      --btn-sec: #262c3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #1d2233 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.18);
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+    .meta {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b7cfa);
+      color: #ffffff;
+    }
+    .btn-pip {
+      background: linear-gradient(135deg, #00b87a, var(--accent2));
+      color: #061b12;
+    }
+    .btn-sec {
+      background: var(--btn-sec);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div id="badge" class="badge">Obsidian Media Studio · SpacePiP</div>
+    <h1 id="title">Obsidian Media Studio 실행 중...</h1>
+    <p id="meta" class="meta">잠시 후 Obsidian 앱에서 바로 열립니다.</p>
+    <a id="btnObsPip" class="btn btn-primary" href="#">▶ Obsidian Media Studio + SpacePiP 실행</a>
+    <a id="btnObsOnly" class="btn btn-sec" href="#">📺 Obsidian Media Studio 내부에서만 재생</a>
+    <a id="btnDirectPip" class="btn btn-pip" href="#" style="display:none;">📱 SpacePiP 바로 실행 (Android)</a>
+    <p id="status" class="status">자동 실행이 열리지 않으면 위 버튼을 한 번 탭하세요.</p>
+  </main>
+  <script>
+    (function () {
+      const rawHash = (window.location.hash || '').replace(/^#/, '');
+      const rawSearch = (window.location.search || '').replace(/^\?/, '');
+      const params = new URLSearchParams(rawHash || rawSearch);
+
+      const vault = (params.get('vault') || 'space').trim();
+      const kind = (params.get('kind') || '').trim().toLowerCase();
+      const id = (params.get('id') || '').trim();
+      const t = (params.get('t') || '').trim();
+      const title = (params.get('title') || '').trim();
+      const channel = (params.get('channel') || '').trim();
+      const isSafeHttpUrl = (u) => /^https?:\/\//i.test(u);
+      const thumbRaw = (params.get('thumb') || '').trim();
+      const thumb = isSafeHttpUrl(thumbRaw) ? thumbRaw : '';
+      const pipMode = (params.get('pip') || '1').trim().toLowerCase();
+      let rawUrl = (params.get('url') || '').trim();
+      if (rawUrl && !isSafeHttpUrl(rawUrl)) rawUrl = '';
+
+      if (!rawUrl && kind && id) {
+        if (kind === 'chzzk-live') rawUrl = 'https://chzzk.naver.com/live/' + encodeURIComponent(id);
+        else if (kind === 'chzzk-vod') rawUrl = 'https://chzzk.naver.com/video/' + encodeURIComponent(id);
+        else if (kind === 'youtube') rawUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+      }
+
+      const isAndroid = /Android/i.test(navigator.userAgent || '');
+
+      function buildObsQuery(pipVal) {
+        const q = new URLSearchParams();
+        q.set('vault', vault);
+        if (kind) q.set('kind', kind);
+        if (id) q.set('id', id);
+        if (rawUrl) q.set('url', rawUrl);
+        if (t) q.set('t', t);
+        if (title) q.set('title', title.slice(0, 140));
+        if (channel) q.set('channel', channel.slice(0, 80));
+        if (thumb) q.set('thumb', thumb);
+        q.set('pip', pipVal);
+        return q.toString();
+      }
+
+      function buildObsLink(pipVal) {
+        const qs = buildObsQuery(pipVal);
+        if (isAndroid) {
+          return 'intent://media-studio?' + qs + '#Intent;scheme=obsidian;package=md.obsidian;end';
+        }
+        return 'obsidian://media-studio?' + qs;
+      }
+
+      function buildSpacePipLink() {
+        const q = new URLSearchParams();
+        if (kind) q.set('kind', kind);
+        if (id) q.set('id', id);
+        if (t && kind !== 'chzzk-live') q.set('t', t);
+        if (title) q.set('title', title.slice(0, 140));
+        if (channel) q.set('channel', channel.slice(0, 80));
+        if (thumb) q.set('thumb', thumb);
+        if (rawUrl) q.set('url', rawUrl);
+        const qs = q.toString();
+        if (isAndroid) {
+          return 'intent://play?' + qs + '#Intent;scheme=spacepip;package=com.space.mediastudio.pip;end';
+        }
+        return 'spacepip://play?' + qs;
+      }
+
+      const badgeEl = document.getElementById('badge');
+      const titleEl = document.getElementById('title');
+      const metaEl = document.getElementById('meta');
+      const statusEl = document.getElementById('status');
+      const btnObsPip = document.getElementById('btnObsPip');
+      const btnObsOnly = document.getElementById('btnObsOnly');
+      const btnDirectPip = document.getElementById('btnDirectPip');
+
+      if (!rawUrl && !id) {
+        titleEl.textContent = '실행할 미디어 파라미터가 없습니다';
+        metaEl.textContent = '전달된 미디어 실행 링크(#hash 파라미터)를 통해 열어주세요.';
+        statusEl.textContent = 'Ready · Client-side #hash launcher (zero server tracking)';
+        return;
+      }
+
+      const kindLabel =
+        kind === 'chzzk-live' ? '🔴 치지직 LIVE' :
+        kind === 'chzzk-vod' ? '⚡ 치지직 VOD' :
+        kind === 'youtube' ? '📺 YouTube' : '🎬 Media Studio';
+      badgeEl.textContent = kindLabel + ' · Obsidian → SpacePiP';
+      titleEl.textContent = title || (channel ? channel + ' 재생' : 'Media Studio 실행');
+      metaEl.textContent = (channel ? channel + ' · ' : '') + (isAndroid ? 'Android Obsidian + SpacePiP 연동' : 'PC Obsidian Media Studio 실행');
+
+      const obsPipHref = buildObsLink('1');
+      const obsOnlyHref = buildObsLink('0');
+      const directPipHref = buildSpacePipLink();
+
+      btnObsPip.href = obsPipHref;
+      btnObsOnly.href = obsOnlyHref;
+      if (isAndroid) {
+        btnDirectPip.href = directPipHref;
+        btnDirectPip.style.display = 'block';
+      }
+
+      const defaultHref = (pipMode === '0' || pipMode === 'false') ? obsOnlyHref : obsPipHref;
+      window.setTimeout(function () {
+        window.location.href = defaultHref;
+      }, 60);
+    })();
+  </script>
+</body>
+</html>
